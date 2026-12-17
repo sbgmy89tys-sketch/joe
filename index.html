@@ -53,6 +53,8 @@ nav button.on{color:var(--a);font-weight:800}
 <div class="card">لون التطبيق <input type="color" id="ca" value="#3b82f6"></div>
 <div class="card">لون الخلفية <input type="color" id="cb" value="#07101f"></div>
 <div class="card">لون البطاقات <input type="color" id="cc" value="#101d35"></div>
+<div class="card"><label><input type="checkbox" id="vo"> الرد بالصوت</label></div>
+<div class="card">مفتاح Gemini (للأسئلة العامة)<div class="row"><input id="key" type="password" placeholder="الصق المفتاح هنا" dir="ltr"></div><small>بيتحفظ على جهازك بس. جوجل ممكن تراجع الأسئلة في الباقة المجانية.</small></div>
 <button id="rs">الرجوع للشكل الأصلي</button>
 </section>
 </main>
@@ -79,7 +81,23 @@ say('⏰ '+text);go('chat')}
 let timers=load('timers',[]);
 function remind(min,text){timers.push({at:Date.now()+min*60000,text});save('timers',timers)}
 
-function say(x,me){$('#log').append(mk('div',x,'msg'+(me?' me':'')));scrollTo(0,document.body.scrollHeight)}
+let voice=load('voice',true);
+function speak(x){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.replace(/[*#_`\p{Extended_Pictographic}]/gu,''));u.lang='ar-SA';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;speechSynthesis.speak(u)}
+function say(x,me){const d=mk('div',x,'msg'+(me?' me':''));d.style.whiteSpace='pre-wrap';$('#log').append(d);scrollTo(0,document.body.scrollHeight);if(!me)speak(x);return d}
+$('#vo').checked=voice;$('#vo').onchange=e=>{voice=e.target.checked;save('voice',voice);if(!voice)window.speechSynthesis?.cancel()};
+$('#key').value=load('key','');$('#key').onchange=e=>save('key',e.target.value.trim());
+const norm=x=>x.replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+let hist=[];
+async function ask(q){const key=load('key','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
+const wait=mk('div','بفكر…','msg');$('#log').append(wait);
+const contents=[...hist,{role:'user',parts:[{text:q}]}];
+try{let r;for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite']){
+r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'اسمك جو، مساعد شخصي. رد بالعربي المصري باختصار ومن غير تنسيق. لو مش متأكد قول إنك مش متأكد. في الفتاوى انصح بسؤال دار الإفتاء.'}]},contents})});
+if(r.status!=404)break}
+if(!r.ok)throw r.status;
+const a=(await r.json()).candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'معنديش رد على السؤال ده.';
+hist=[...contents,{role:'model',parts:[{text:a}]}].slice(-10);wait.remove();say(a)}
+catch(e){wait.remove();say(e==429?'خلصت حصة الأسئلة المجانية دلوقتي، جرب كمان شوية.':e==400||e==403?'المفتاح مش شغال، راجعه من الإعدادات.':'مقدرتش أوصل للرد. اتأكد من النت.')}}
 function run(q){if(!q.trim())return;say(q,1);
 const s=q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإ]/g,'ا');
 if(/صحيني|ذكرني|فكرني|ايقظني|نبهني|منبه/.test(s)){
@@ -87,11 +105,26 @@ if(/صحيني|ذكرني|فكرني|ايقظني|نبهني|منبه/.test(s)){
  if(/ربع ساعة/.test(s))n=15;else if(/نص ساعة|نصف ساعة/.test(s))n=30;else if(/ساعتين/.test(s))n=120;else if(/ساع/.test(s))n=(n||1)*60;else if(/دقيقتين/.test(s))n=2;else if(!n&&/دقيقة/.test(s))n=1;
  if(!n)return say('قولي بعد قد إيه، مثلاً: صحيني بعد 10 دقايق');
  remind(n,q);return say('تمام، هنبهك بعد '+n+' دقيقة. سيب التطبيق مفتوح.')}
-const m=s.match(/(?:ضيف|اضف) (?:مهمة )?(.+)/);
-if(m){tasks.push({t:m[1]});drawT();return say('ضفت المهمة.')}
-for(const [re,id] of [[/قران|سورة/,'quran'],[/اذكار|ذكر/,'zkr'],[/صلا|اذان/,'pray'],[/مهام/,'tasks'],[/اعدادات|لون/,'set']])if(re.test(s)){go(id);return say('فتحتلك القسم.')}
-if(/الساعة/.test(s))return say(new Date().toLocaleTimeString('ar-EG'));
-say('أقدر أظبط تنبيه، أضيف مهمة، أو أفتح القرآن والأذكار والصلاة.')}
+const m=q.match(/^\s*(?:ضيف|أضف|اضف) (?:لي )?(?:مهمة |مهمه )?(.+)/);
+if(m){tasks.push({t:m[1]});drawT();return say('ضفت المهمة: '+m[1])}
+const n=norm(s);
+if(/^(اسكت|وقف|ايقاف|بس كده)/.test(n)){$('#au').pause();window.speechSynthesis?.cancel();return}
+if(/امسح المهام|احذف المهام/.test(n)){if(!confirm('أمسح كل المهام؟'))return;tasks=[];drawT();return say('مسحت كل المهام.')}
+if(/(ايه|اقرا|قولي) (هي )?(المهام|مهامي)/.test(n)){const l=tasks.filter(t=>!t.d).map(t=>t.t);return say(l.length?'مهامك: '+l.join('، '):'مفيش مهام عليك.')}
+if(/الغي (التنبيه|التنبيهات|المنبه)/.test(n)){timers=[];save('timers',timers);return say('لغيت التنبيهات.')}
+const z=n.match(/اذكار (الصباح|المساء|النوم|الاستيقاظ|بعد الصلاه)/);
+if(z){const k=Object.keys(Z).find(k=>norm(k).includes(z[1]));$('#cat').value=k;drawZ();go('zkr');return say('اتفضل '+k)}
+const su=n.match(/(?:شغل|سمعني) (?:لي )?(?:سوره )?(.+)/);
+if(su){const id=Object.keys(names).find(i=>norm(names[i])==su[1]),mo=cur()?.moshaf[$('#mos').value];
+if(!mo)return say('القراء لسه بيتحملوا، جرب كمان شوية.');
+if(!id||!mo.surah_list.split(',').includes(id))return say('مش لاقي السورة دي عند القارئ المختار.');
+go('quran');$('#sur').value=id;$('#au').src=mo.server+id.padStart(3,'0')+'.mp3';$('#au').play().catch(()=>say('دوس زرار التشغيل.'));return}
+if(/الصلاه (الجايه|القادمه)|(الاذان|الصلاه) (امتي|الساعه كام)/.test(n)){if(!times){go('pray');return say('حدد موقعك الأول من قسم الصلاة.')}
+const hm=new Date().toTimeString().slice(0,5),k=Object.keys(P).find(k=>times[k]>hm)||'Fajr';return say('الصلاة الجاية '+P[k]+' الساعة '+times[k])}
+if(/^(الساعه كام|كام الساعه)/.test(n))return say(new Date().toLocaleTimeString('ar-EG'));
+if(/^(النهارده|التاريخ)|تاريخ النهارده/.test(n))return say(new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+for(const [re,id] of [[/قران/,'quran'],[/اذكار/,'zkr'],[/صلاه|مواقيت/,'pray'],[/مهام/,'tasks'],[/اعدادات|الالوان/,'set']])if(re.test(n)&&(/^(افتح|وريني|اعرض)/.test(n)||n.split(' ').length<3)){go(id);return say('فتحتلك القسم.')}
+ask(q)}
 $('#send').onclick=()=>{run($('#cmd').value);$('#cmd').value=''};
 $('#cmd').onkeydown=e=>{if(e.key=='Enter')$('#send').click()};
 $('#mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say('المتصفح ده مش بيدعم الصوت. استخدم ميكروفون الكيبورد.');
