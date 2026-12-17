@@ -29,22 +29,27 @@ select{width:100%;margin:6px 0}audio{width:100%;margin-top:8px}
 nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--c);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
 nav button{flex:1;border:0;background:none;padding:4px;font-size:14px;color:var(--m)}
 nav button.on{color:var(--a);font-weight:800}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 14px);inset-inline:16px;max-width:500px;margin:auto;background:var(--a);color:#fff;text-align:center;font-weight:800;border-radius:16px;padding:14px;z-index:9;pointer-events:none;opacity:0;animation:t 3.5s ease}
+@keyframes t{0%{opacity:0;transform:translateY(-30px)}12%,85%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px)}}
 </style>
 </head>
 <body>
+<div id="toast">أهلاً بك 👋 جو في خدمتك</div>
 <header><img class="logo" src="IMG_0120.png" alt="YF"><h1>جو في خدمتك</h1><button id="gear" aria-label="الإعدادات">⚙️</button></header>
 <main>
 <section id="chat" class="on">
 <div id="log"></div>
-<div class="row"><input id="cmd" placeholder="مثال: صحيني بعد 10 دقايق"><button id="mic" aria-label="تحدث">🎤</button><button class="p" id="send">إرسال</button></div>
+<div class="row"><input id="cmd" placeholder="مثال: صحيني بعد 10 دقايق"><button id="cam" aria-label="صوّر سؤال">📷</button><input id="pic" type="file" accept="image/*" hidden><button id="mic" aria-label="تحدث">🎤</button><button class="p" id="send">إرسال</button></div>
 </section>
 <section id="quran">
 <div class="card"><input id="find" placeholder="ابحث عن شيخ" style="width:100%">
 <select id="rec"></select><select id="mos"></select><select id="sur"></select>
-<audio id="au" controls playsinline></audio><small id="qs">جارٍ تحميل القراء…</small></div>
+<audio id="au" controls playsinline></audio>
+<button class="p" id="dl">⬇️ تحميل السورة للسماع بدون نت</button><p id="dm"></p><small id="qs">جارٍ تحميل القراء…</small></div>
 </section>
 <section id="zkr"><select id="cat"></select><div id="zl"></div></section>
-<section id="pray"><button class="p" id="loc">تحديد موقعي وعرض المواقيت</button><div id="pt" class="card">اضغط الزر لعرض مواقيت اليوم.</div></section>
+<section id="pray"><button class="p" id="loc">تحديد موقعي وعرض المواقيت</button><div id="pt" class="card">اضغط الزر لعرض مواقيت اليوم.</div>
+<div class="card"><button class="p" id="ics">إضافة تنبيهات الصلاة لتقويم الآيفون (٣٠ يوم)</button><p id="im"></p><small>التقويم هينبهك حتى لو التطبيق مقفول. صوت التنبيه هو صوت التقويم، مش أذان.</small></div></section>
 <section id="tasks">
 <div class="row"><input id="tt" placeholder="مهمة جديدة"><input id="th" type="time" style="flex:0 0 120px"><button class="p" id="add">أضف</button></div>
 <div id="tl"></div>
@@ -90,15 +95,15 @@ const keySave=()=>{save('gkey',$('#key').value.trim());keyMsg()};
 $('#key').oninput=keySave;$('#ks').onclick=keySave;keyMsg();
 const norm=x=>x.replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 let hist=[];
-async function ask(q){const key=load('gkey','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
+async function ask(q,img){const key=load('gkey','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
 const wait=mk('div','بفكر…','msg');$('#log').append(wait);
-const contents=[...hist,{role:'user',parts:[{text:q}]}];
-try{let r;for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite']){
-r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'اسمك جو، مساعد شخصي. رد بالعربي المصري باختصار ومن غير تنسيق. لو مش متأكد قول إنك مش متأكد. في الفتاوى انصح بسؤال دار الإفتاء.'}]},contents})});
-if(r.status!=404)break}
+const contents=[...hist,{role:'user',parts:img?[{inline_data:{mime_type:'image/jpeg',data:img}},{text:q}]:[{text:q}]}];
+try{let r;search:for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite'])for(const web of [true,false]){
+r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:'اسمك جو، مساعد شخصي. رد بالعربي المصري باختصار ومن غير تنسيق. جاوب على أي سؤال في أي مجال إجابة مباشرة ومفيدة، واستخدم البحث لو متاح. متألفش معلومة ولا آية ولا حديث. لو جزء مش مؤكد، ادي اللي تعرفه ووضح الجزء ده. في الفتاوى الشخصية اذكر المعروف وانصح بدار الإفتاء.'}]},contents,...(web&&{tools:[{google_search:{}}]})})});
+if(r.ok)break search}
 if(!r.ok)throw r.status;
 const a=(await r.json()).candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'معنديش رد على السؤال ده.';
-hist=[...contents,{role:'model',parts:[{text:a}]}].slice(-10);wait.remove();say(a)}
+hist=[...hist,{role:'user',parts:[{text:q}]},{role:'model',parts:[{text:a}]}].slice(-10);wait.remove();say(a)}
 catch(e){wait.remove();say(e==429?'خلصت حصة الأسئلة المجانية دلوقتي، جرب كمان شوية.':e==400||e==403?'المفتاح مش شغال، راجعه من الإعدادات.':'مقدرتش أوصل للرد. اتأكد من النت.')}}
 function run(q){if(!q.trim())return;say(q,1);
 const s=q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإ]/g,'ا');
@@ -127,6 +132,24 @@ if(/^(الساعه كام|كام الساعه)/.test(n))return say(new Date().to
 if(/^(النهارده|التاريخ)|تاريخ النهارده/.test(n))return say(new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
 for(const [re,id] of [[/قران/,'quran'],[/اذكار/,'zkr'],[/صلاه|مواقيت/,'pray'],[/مهام/,'tasks'],[/اعدادات|الالوان/,'set']])if(re.test(n)&&(/^(افتح|وريني|اعرض)/.test(n)||n.split(' ').length<3)){go(id);return say('فتحتلك القسم.')}
 ask(q)}
+$('#cam').onclick=()=>$('#pic').click();
+$('#pic').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+try{const im=new Image(),u=URL.createObjectURL(f);im.src=u;await im.decode();
+const k=Math.min(1,1600/Math.max(im.width,im.height)),c=mk('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+const q=$('#cmd').value.trim()||'حل السؤال اللي في الصورة واشرح الحل خطوة بخطوة. لو الصورة مش واضحة قول.';$('#cmd').value='';
+const b=say('📷 '+q,1),p=mk('img');p.src=u;p.style.cssText='display:block;max-width:100%;border-radius:10px';b.append(p);
+ask(q,c.toDataURL('image/jpeg',.85).split(',')[1])}catch{say('مقدرتش أفتح الصورة، جرب صورة تانية.')}};
+$('#ics').onclick=async()=>{if(!geo){$('#im').textContent='دوس "تحديد موقعي" الأول.';return}
+$('#im').textContent='بجهز المواقيت…';
+try{const now=new Date(),end=new Date(+now+30*864e5),ev=[];
+for(const i of [0,1]){const m=new Date(now.getFullYear(),now.getMonth()+i,1);
+const days=(await get(`https://api.aladhan.com/v1/calendar/${m.getFullYear()}/${m.getMonth()+1}?latitude=${geo[0]}&longitude=${geo[1]}&method=5`)).data;
+for(const x of days){const[d,mo,y]=x.date.gregorian.date.split('-');
+for(const k in P){const[h,mi]=x.timings[k].split(/[: ]/),at=new Date(y,mo-1,d,h,mi);if(at<now||at>end)continue;
+const t=`${y}${mo}${d}T${h}${mi}00`;
+ev.push('BEGIN:VEVENT',`UID:joe-${y}${mo}${d}-${k}`,`DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART:${t}`,'DURATION:PT10M',`SUMMARY:صلاة ${P[k]} 🕌`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:حان وقت صلاة ${P[k]}، قوم صلي`,'TRIGGER:PT0S','END:VALARM','END:VEVENT')}}}
+const a=mk('a');a.href=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//joe//AR',...ev,'END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}));a.download='prayers.ics';document.body.append(a);a.click();a.remove();
+$('#im').textContent='الملف جاهز، وافق على إضافة كل الأحداث.'}catch{$('#im').textContent='تعذر تجهيز المواقيت. اتأكد من النت.'}};
 $('#send').onclick=()=>{run($('#cmd').value);$('#cmd').value=''};
 $('#cmd').onkeydown=e=>{if(e.key=='Enter')$('#send').click()};
 $('#mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say('المتصفح ده مش بيدعم الصوت. استخدم ميكروفون الكيبورد.');
@@ -146,7 +169,14 @@ function drawS(){const m=cur()?.moshaf[$('#mos').value];opt('#sur',m?[['','اخ�
 $('#find').oninput=drawR;$('#rec').onchange=drawM;$('#mos').onchange=drawS;
 $('#sur').onchange=e=>{if(!e.target.value)return;$('#au').src=cur().moshaf[$('#mos').value].server+e.target.value.padStart(3,'0')+'.mp3';$('#au').play().catch(()=>{})};
 const get=u=>fetch(u).then(r=>r.json());
-Promise.all([get('https://mp3quran.net/api/v3/reciters?language=ar'),get('https://mp3quran.net/api/v3/suwar?language=ar')]).then(([a,b])=>{reciters=a.reciters;b.suwar.forEach(s=>names[s.id]=s.name);drawR();$('#qs').textContent=reciters.length+' قارئ'}).catch(()=>$('#qs').textContent='تعذر تحميل القراء. اتأكد من النت وأعد فتح التطبيق.');
+const mosad={id:'mosad',name:'عبد الرحمن مسعد',moshaf:[{name:'تلاوات مختارة - حفص',server:'https://archive.org/download/010_20221110/',surah_list:'10,19,23,29,32,49,73,78,87,88,100,107'}]};
+$('#dl').onclick=async()=>{const id=$('#sur').value,m=cur()?.moshaf[$('#mos').value];if(!id||!m){$('#dm').textContent='اختار القارئ والسورة الأول.';return}
+const u=m.server+id.padStart(3,'0')+'.mp3',name=(names[id]||id)+' - '+cur().name+'.mp3';$('#dm').textContent='بيتحمل… استنى.';
+const link=(h,t,txt)=>{const a=mk('a',txt);a.href=h;a.target='_blank';a.style.color='var(--a)';if(t)a.download=t;return a};
+try{const r=await fetch(u);if(!r.ok)throw 0;const h=URL.createObjectURL(await r.blob());
+$('#dm').replaceChildren(link(h,name,'✅ جاهزة، دوس هنا واحفظها في الملفات'))}
+catch{$('#dm').replaceChildren(link(u,'','افتح ملف السورة، وبعدين مشاركة ثم حفظ في الملفات'))}};
+Promise.all([get('https://mp3quran.net/api/v3/reciters?language=ar'),get('https://mp3quran.net/api/v3/suwar?language=ar')]).then(([a,b])=>{reciters=[mosad,...a.reciters.filter(r=>!norm(r.name).includes('مسعد'))];b.suwar.forEach(s=>names[s.id]=s.name);drawR();$('#qs').textContent=reciters.length+' قارئ'}).catch(()=>{reciters=[mosad];drawR();$('#qs').textContent='تعذر تحميل القراء. اتأكد من النت وأعد فتح التطبيق.'});
 
 const kursi=['اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',1];
 const sayyid=['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت',1];
