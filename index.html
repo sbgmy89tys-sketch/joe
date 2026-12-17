@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="مساعدي الذكي">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مساعدي الذكي</title>
-<link id="ic" rel="apple-touch-icon">
+<link rel="apple-touch-icon" href="IMG_0120.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&family=Amiri&display=swap" rel="stylesheet">
 <style>
 :root{--a:#3b82f6;--bg:#07101f;--c:#101d35;--t:#eef4ff;--m:#8ea3c4;color-scheme:dark}
@@ -32,7 +32,7 @@ nav button.on{color:var(--a);font-weight:800}
 </style>
 </head>
 <body>
-<header><div class="logo">YF</div><h1>جو في خدمتك</h1><button id="gear" aria-label="الإعدادات">⚙️</button></header>
+<header><img class="logo" src="IMG_0120.png" alt="YF"><h1>جو في خدمتك</h1><button id="gear" aria-label="الإعدادات">⚙️</button></header>
 <main>
 <section id="chat" class="on">
 <div id="log"></div>
@@ -53,7 +53,6 @@ nav button.on{color:var(--a);font-weight:800}
 <div class="card">لون التطبيق <input type="color" id="ca" value="#3b82f6"></div>
 <div class="card">لون الخلفية <input type="color" id="cb" value="#07101f"></div>
 <div class="card">لون البطاقات <input type="color" id="cc" value="#101d35"></div>
-<div class="card">حروف الأيقونة <input id="cl" maxlength="3" value="YF"></div>
 <button id="rs">الرجوع للشكل الأصلي</button>
 </section>
 </main>
@@ -68,10 +67,9 @@ for(const id in tabs){const b=mk('button',tabs[id]);b.dataset.id=id;b.onclick=()
 go('chat');$('#gear').onclick=()=>go('set');
 
 const def={a:'#3b82f6',b:'#07101f',c:'#101d35',l:'YF'};let th=load('theme',def);
-function paint(){const r=document.documentElement.style;r.setProperty('--a',th.a);r.setProperty('--bg',th.b);r.setProperty('--c',th.c);$('.logo').textContent=th.l;
-for(const k of 'abc')$('#c'+k).value=th[k];$('#cl').value=th.l;
-const v=document.createElement('canvas');v.width=v.height=180;const g=v.getContext('2d');g.fillStyle=th.a;g.fillRect(0,0,180,180);g.fillStyle='#fff';g.font='bold 72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(th.l,90,94);$('#ic').href=v.toDataURL()}
-for(const k of 'abcl')$('#c'+k).oninput=e=>{th={...th,[k]:e.target.value};save('theme',th);paint()};
+function paint(){const r=document.documentElement.style;r.setProperty('--a',th.a);r.setProperty('--bg',th.b);r.setProperty('--c',th.c);
+for(const k of 'abc')$('#c'+k).value=th[k];}
+for(const k of 'abc')$('#c'+k).oninput=e=>{th={...th,[k]:e.target.value};save('theme',th);paint()};
 $('#rs').onclick=()=>{th=def;save('theme',th);paint()};paint();
 
 let ac;const unlock=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()};
