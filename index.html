@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مساعدي الذكي">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مساعدي الذكي</title>
+<link id="ic" rel="apple-touch-icon">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&family=Amiri&display=swap" rel="stylesheet">
+<style>
+:root{--a:#3b82f6;--bg:#07101f;--c:#101d35;--t:#eef4ff;--m:#8ea3c4;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font:17px/1.7 Tajawal,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+header,main{max-width:600px;margin:auto;padding:12px 16px}
+header{display:flex;gap:12px;align-items:center}
+.logo{width:48px;height:48px;border-radius:14px;background:var(--a);color:#fff;display:grid;place-items:center;font:800 20px sans-serif;direction:ltr}
+h1{font-size:20px;flex:1}
+button,input,select{font:inherit;color:inherit;background:var(--c);border:1px solid #ffffff18;border-radius:14px;padding:9px 14px}
+button{cursor:pointer}.p{background:var(--a);color:#fff}
+section{display:none}section.on{display:block}
+.card{background:var(--c);border-radius:16px;padding:14px;margin:10px 0}
+.row{display:flex;gap:8px;margin:8px 0}.row>input,.row>select{flex:1;min-width:0}
+select{width:100%;margin:6px 0}audio{width:100%;margin-top:8px}
+.msg{padding:10px 14px;border-radius:16px;margin:8px 0;background:var(--c);width:fit-content;max-width:85%}
+.me{background:var(--a);color:#fff;margin-inline-start:auto}
+.z{font:21px/2.1 Amiri,serif}small{color:var(--m)}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--c);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;padding:4px;font-size:14px;color:var(--m)}
+nav button.on{color:var(--a);font-weight:800}
+</style>
+</head>
+<body>
+<header><div class="logo">YF</div><h1>جو في خدمتك</h1><button id="gear" aria-label="الإعدادات">⚙️</button></header>
+<main>
+<section id="chat" class="on">
+<div id="log"></div>
+<div class="row"><input id="cmd" placeholder="مثال: صحيني بعد 10 دقايق"><button id="mic" aria-label="تحدث">🎤</button><button class="p" id="send">إرسال</button></div>
+</section>
+<section id="quran">
+<div class="card"><input id="find" placeholder="ابحث عن شيخ" style="width:100%">
+<select id="rec"></select><select id="mos"></select><select id="sur"></select>
+<audio id="au" controls playsinline></audio><small id="qs">جارٍ تحميل القراء…</small></div>
+</section>
+<section id="zkr"><select id="cat"></select><div id="zl"></div></section>
+<section id="pray"><button class="p" id="loc">تحديد موقعي وعرض المواقيت</button><div id="pt" class="card">اضغط الزر لعرض مواقيت اليوم.</div></section>
+<section id="tasks">
+<div class="row"><input id="tt" placeholder="مهمة جديدة"><input id="th" type="time" style="flex:0 0 120px"><button class="p" id="add">أضف</button></div>
+<div id="tl"></div>
+</section>
+<section id="set">
+<div class="card">لون التطبيق <input type="color" id="ca" value="#3b82f6"></div>
+<div class="card">لون الخلفية <input type="color" id="cb" value="#07101f"></div>
+<div class="card">لون البطاقات <input type="color" id="cc" value="#101d35"></div>
+<div class="card">حروف الأيقونة <input id="cl" maxlength="3" value="YF"></div>
+<button id="rs">الرجوع للشكل الأصلي</button>
+</section>
+</main>
+<nav></nav>
+<script>
+const $=s=>document.querySelector(s),mk=(t,x,c)=>{const e=document.createElement(t);if(x)e.textContent=x;if(c)e.className=c;return e};
+const load=(k,d)=>{try{return JSON.parse(localStorage[k])??d}catch{return d}},save=(k,v)=>{try{localStorage[k]=JSON.stringify(v)}catch{}};
+
+const tabs={chat:'المساعد',quran:'القرآن',zkr:'الأذكار',pray:'الصلاة',tasks:'المهام'};
+function go(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.id==id))}
+for(const id in tabs){const b=mk('button',tabs[id]);b.dataset.id=id;b.onclick=()=>go(id);$('nav').append(b)}
+go('chat');$('#gear').onclick=()=>go('set');
+
+const def={a:'#3b82f6',b:'#07101f',c:'#101d35',l:'YF'};let th=load('theme',def);
+function paint(){const r=document.documentElement.style;r.setProperty('--a',th.a);r.setProperty('--bg',th.b);r.setProperty('--c',th.c);$('.logo').textContent=th.l;
+for(const k of 'abc')$('#c'+k).value=th[k];$('#cl').value=th.l;
+const v=document.createElement('canvas');v.width=v.height=180;const g=v.getContext('2d');g.fillStyle=th.a;g.fillRect(0,0,180,180);g.fillStyle='#fff';g.font='bold 72px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(th.l,90,94);$('#ic').href=v.toDataURL()}
+for(const k of 'abcl')$('#c'+k).oninput=e=>{th={...th,[k]:e.target.value};save('theme',th);paint()};
+$('#rs').onclick=()=>{th=def;save('theme',th);paint()};paint();
+
+let ac;const unlock=()=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()};
+document.addEventListener('click',unlock);
+function ring(text){if(ac)for(let i=0;i<8;i++){const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+i*.5);o.stop(ac.currentTime+i*.5+.25)}
+say('⏰ '+text);go('chat')}
+let timers=load('timers',[]);
+function remind(min,text){timers.push({at:Date.now()+min*60000,text});save('timers',timers)}
+
+function say(x,me){$('#log').append(mk('div',x,'msg'+(me?' me':'')));scrollTo(0,document.body.scrollHeight)}
+function run(q){if(!q.trim())return;say(q,1);
+const s=q.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإ]/g,'ا');
+if(/صحيني|ذكرني|فكرني|ايقظني|نبهني|منبه/.test(s)){
+ let n=+(s.match(/\d+/)||[0])[0];
+ if(/ربع ساعة/.test(s))n=15;else if(/نص ساعة|نصف ساعة/.test(s))n=30;else if(/ساعتين/.test(s))n=120;else if(/ساع/.test(s))n=(n||1)*60;else if(/دقيقتين/.test(s))n=2;else if(!n&&/دقيقة/.test(s))n=1;
+ if(!n)return say('قولي بعد قد إيه، مثلاً: صحيني بعد 10 دقايق');
+ remind(n,q);return say('تمام، هنبهك بعد '+n+' دقيقة. سيب التطبيق مفتوح.')}
+const m=s.match(/(?:ضيف|اضف) (?:مهمة )?(.+)/);
+if(m){tasks.push({t:m[1]});drawT();return say('ضفت المهمة.')}
+for(const [re,id] of [[/قران|سورة/,'quran'],[/اذكار|ذكر/,'zkr'],[/صلا|اذان/,'pray'],[/مهام/,'tasks'],[/اعدادات|لون/,'set']])if(re.test(s)){go(id);return say('فتحتلك القسم.')}
+if(/الساعة/.test(s))return say(new Date().toLocaleTimeString('ar-EG'));
+say('أقدر أظبط تنبيه، أضيف مهمة، أو أفتح القرآن والأذكار والصلاة.')}
+$('#send').onclick=()=>{run($('#cmd').value);$('#cmd').value=''};
+$('#cmd').onkeydown=e=>{if(e.key=='Enter')$('#send').click()};
+$('#mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return say('المتصفح ده مش بيدعم الصوت. استخدم ميكروفون الكيبورد.');
+const r=new R;r.lang='ar-EG';r.onresult=e=>run(e.results[0][0].transcript);r.onerror=()=>say('مقدرتش أسمعك. اتأكد من إذن الميكروفون.');r.start()};
+say('أهلاً! جو في خدمتك 👋');
+
+let tasks=load('tasks',[]);
+function drawT(){save('tasks',tasks);$('#tl').replaceChildren(...tasks.map((t,i)=>{const d=mk('div','','card row'),x=mk('span',(t.d?'✅ ':'⬜ ')+t.t+(t.h?' – '+t.h:'')),b=mk('button','حذف');x.style.flex=1;x.onclick=()=>{t.d=!t.d;drawT()};b.onclick=()=>{tasks.splice(i,1);drawT()};d.append(x,b);return d}))}
+$('#add').onclick=()=>{const t=$('#tt').value.trim();if(!t)return;tasks.push({t,h:$('#th').value});$('#tt').value='';drawT()};drawT();
+
+let reciters=[],names={};
+const opt=(sel,list)=>$(sel).replaceChildren(...list.map(([v,t])=>{const o=mk('option',t);o.value=v;return o}));
+const cur=()=>reciters.find(r=>r.id==$('#rec').value);
+function drawR(){opt('#rec',reciters.filter(r=>r.name.includes($('#find').value)).map(r=>[r.id,r.name]));drawM()}
+function drawM(){opt('#mos',(cur()?.moshaf||[]).map((m,i)=>[i,m.name]));drawS()}
+function drawS(){const m=cur()?.moshaf[$('#mos').value];opt('#sur',m?[['','اختار السورة'],...m.surah_list.split(',').map(n=>[n,names[n]||n])]:[])}
+$('#find').oninput=drawR;$('#rec').onchange=drawM;$('#mos').onchange=drawS;
+$('#sur').onchange=e=>{if(!e.target.value)return;$('#au').src=cur().moshaf[$('#mos').value].server+e.target.value.padStart(3,'0')+'.mp3';$('#au').play().catch(()=>{})};
+const get=u=>fetch(u).then(r=>r.json());
+Promise.all([get('https://mp3quran.net/api/v3/reciters?language=ar'),get('https://mp3quran.net/api/v3/suwar?language=ar')]).then(([a,b])=>{reciters=a.reciters;b.suwar.forEach(s=>names[s.id]=s.name);drawR();$('#qs').textContent=reciters.length+' قارئ'}).catch(()=>$('#qs').textContent='تعذر تحميل القراء. اتأكد من النت وأعد فتح التطبيق.');
+
+const kursi=['اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ',1];
+const sayyid=['اللهم أنت ربي لا إله إلا أنت، خلقتني وأنا عبدك، وأنا على عهدك ووعدك ما استطعت، أعوذ بك من شر ما صنعت، أبوء لك بنعمتك علي، وأبوء بذنبي فاغفر لي، فإنه لا يغفر الذنوب إلا أنت',1];
+const quls=['سورة الإخلاص والفلق والناس',3],bism=['بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم',3],sub=['سبحان الله وبحمده',100];
+const Z={'أذكار الصباح':[kursi,quls,sayyid,['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له',1],['اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور',1],bism,sub],
+'أذكار المساء':[kursi,quls,sayyid,['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له',1],['اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير',1],['أعوذ بكلمات الله التامات من شر ما خلق',3],bism,sub],
+'بعد الصلاة':[['أستغفر الله',3],['اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام',1],['سبحان الله',33],['الحمد لله',33],['الله أكبر',33],kursi],
+'النوم':[['باسمك اللهم أموت وأحيا',1],kursi,quls],
+'الاستيقاظ':[['الحمد لله الذي أحيانا بعد ما أماتنا وإليه النشور',1]],
+'أذكار متنوعة':[['دخول المنزل: بسم الله ولجنا، وبسم الله خرجنا، وعلى ربنا توكلنا',1],['الخروج من المنزل: بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله',1],['قبل الطعام: بسم الله',1],['لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير',100]]};
+opt('#cat',Object.keys(Z).map(k=>[k,k]));
+function drawZ(){$('#zl').replaceChildren(...Z[$('#cat').value].map(([x,n])=>{const d=mk('div','','card'),b=mk('button','باقي '+n,'p');let l=n;b.onclick=()=>{l=Math.max(0,l-1);b.textContent=l?'باقي '+l:'تم ✓'};d.append(mk('p',x,'z'),b);return d}))}
+$('#cat').onchange=drawZ;drawZ();
+
+const P={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+let geo=load('geo'),times,day,last;
+async function prayers(){if(!geo)return;try{const n=new Date(),d=[n.getDate(),n.getMonth()+1,n.getFullYear()].join('-');
+times=(await get(`https://api.aladhan.com/v1/timings/${d}?latitude=${geo[0]}&longitude=${geo[1]}&method=5`)).data.timings;day=n.toDateString();
+$('#pt').replaceChildren(...Object.keys(P).map(k=>mk('p',P[k]+': '+times[k])))}catch{$('#pt').textContent='تعذر جلب المواقيت. اتأكد من النت.'}}
+$('#loc').onclick=()=>navigator.geolocation.getCurrentPosition(p=>{geo=[p.coords.latitude,p.coords.longitude];save('geo',geo);prayers()},()=>$('#pt').textContent='اسمح للتطبيق بالوصول للموقع من إعدادات المتصفح.');
+prayers();
+setInterval(()=>{const n=new Date(),now=Date.now(),hm=n.toTimeString().slice(0,5);
+timers=timers.filter(t=>{if(t.at>now)return true;ring(t.text);return false});save('timers',timers);
+if(day&&day!=n.toDateString()){day=null;prayers()}
+if(hm!=last){last=hm;for(const k in P)if(times?.[k]==hm)ring('حان وقت صلاة '+P[k]);tasks.forEach(t=>{if(t.h==hm&&!t.d)ring(t.t)})}},1000);
+</script>
+</body>
+</html>
