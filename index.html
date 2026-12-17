@@ -54,7 +54,7 @@ nav button.on{color:var(--a);font-weight:800}
 <div class="card">لون الخلفية <input type="color" id="cb" value="#07101f"></div>
 <div class="card">لون البطاقات <input type="color" id="cc" value="#101d35"></div>
 <div class="card"><label><input type="checkbox" id="vo"> الرد بالصوت</label></div>
-<div class="card">مفتاح Gemini (للأسئلة العامة)<div class="row"><input id="key" type="password" placeholder="الصق المفتاح هنا" dir="ltr"></div><small>بيتحفظ على جهازك بس. جوجل ممكن تراجع الأسئلة في الباقة المجانية.</small></div>
+<div class="card">مفتاح Gemini (للأسئلة العامة)<div class="row"><input id="key" type="password" placeholder="الصق المفتاح هنا" dir="ltr"><button class="p" id="ks">حفظ</button></div><p id="km"></p><small>بيتحفظ على جهازك بس. جوجل ممكن تراجع الأسئلة في الباقة المجانية.</small></div>
 <button id="rs">الرجوع للشكل الأصلي</button>
 </section>
 </main>
@@ -85,7 +85,9 @@ let voice=load('voice',true);
 function speak(x){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.replace(/[*#_`\p{Extended_Pictographic}]/gu,''));u.lang='ar-SA';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;speechSynthesis.speak(u)}
 function say(x,me){const d=mk('div',x,'msg'+(me?' me':''));d.style.whiteSpace='pre-wrap';$('#log').append(d);scrollTo(0,document.body.scrollHeight);if(!me)speak(x);return d}
 $('#vo').checked=voice;$('#vo').onchange=e=>{voice=e.target.checked;save('voice',voice);if(!voice)window.speechSynthesis?.cancel()};
-$('#key').value=load('key','');$('#key').onchange=e=>save('key',e.target.value.trim());
+$('#key').value=load('key','');const keyMsg=()=>$('#km').textContent=load('key','')?'✅ المفتاح محفوظ':'❌ لسه مفيش مفتاح';
+const keySave=()=>{save('key',$('#key').value.trim());keyMsg()};
+$('#key').oninput=keySave;$('#ks').onclick=keySave;keyMsg();
 const norm=x=>x.replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 let hist=[];
 async function ask(q){const key=load('key','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
