@@ -85,12 +85,12 @@ let voice=load('voice',true);
 function speak(x){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x.replace(/[*#_`\p{Extended_Pictographic}]/gu,''));u.lang='ar-SA';const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ar'));if(v)u.voice=v;speechSynthesis.speak(u)}
 function say(x,me){const d=mk('div',x,'msg'+(me?' me':''));d.style.whiteSpace='pre-wrap';$('#log').append(d);scrollTo(0,document.body.scrollHeight);if(!me)speak(x);return d}
 $('#vo').checked=voice;$('#vo').onchange=e=>{voice=e.target.checked;save('voice',voice);if(!voice)window.speechSynthesis?.cancel()};
-$('#key').value=load('key','');const keyMsg=()=>$('#km').textContent=load('key','')?'✅ المفتاح محفوظ':'❌ لسه مفيش مفتاح';
-const keySave=()=>{save('key',$('#key').value.trim());keyMsg()};
+$('#key').value=load('gkey','');const keyMsg=()=>$('#km').textContent=load('gkey','')?'✅ المفتاح محفوظ':'❌ لسه مفيش مفتاح';
+const keySave=()=>{save('gkey',$('#key').value.trim());keyMsg()};
 $('#key').oninput=keySave;$('#ks').onclick=keySave;keyMsg();
 const norm=x=>x.replace(/[\u064B-\u0652]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
 let hist=[];
-async function ask(q){const key=load('key','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
+async function ask(q){const key=load('gkey','');if(!key)return say('علشان أرد على الأسئلة العامة، حط مفتاح Gemini من الإعدادات ⚙️');
 const wait=mk('div','بفكر…','msg');$('#log').append(wait);
 const contents=[...hist,{role:'user',parts:[{text:q}]}];
 try{let r;for(const m of ['gemini-3.5-flash-lite','gemini-3.1-flash-lite']){
