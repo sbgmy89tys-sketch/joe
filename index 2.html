@@ -1,0 +1,62 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FitLife | صحتك كل يوم</title>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='12' fill='%230F6B50'/><path d='M5 22h8l4-11 6 19 4-8h8' fill='none' stroke='%23C8F169' stroke-width='3'/></svg>">
+<style>
+:root{color-scheme:light;--bg:#F5FAF7;--card:#fff;--ink:#10271F;--brand:#0F6B50;--lime:#C8F169;--line:#D5E5DD}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0D1C17;--card:#152A22;--ink:#EAF5EF;--line:#2A463A}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Alexandria,Tahoma,sans-serif}
+header,main,footer{max-width:760px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center}a{color:inherit}.logo{font-weight:800;font-size:22px;margin-inline-end:auto;display:flex;gap:8px;align-items:center;text-decoration:none}
+h1{font-size:clamp(30px,8vw,52px);line-height:1.35;margin:0 0 12px}
+.hero{background:var(--brand);color:#fff;padding:28px;border-radius:28px 28px 28px 4px}.hero svg{width:100%;height:60px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+nav{display:flex;flex-wrap:wrap;gap:10px}select{width:100%}input,select,textarea,button,.btn{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input,textarea{width:100%;margin:5px 0}button,.btn{cursor:pointer;background:var(--lime);color:#10271F;border:0;display:inline-block;text-decoration:none;margin:4px 0}
+footer{border-top:1px solid var(--line);text-align:center}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}input[type=date]{min-height:44px}button,.btn{min-height:44px}a{overflow-wrap:anywhere}
+</style></head><body>
+<header><a class="logo" href="#home"><svg width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#0F6B50"/><path d="M5 22h8l4-11 6 19 4-8h8" fill="none" stroke="#C8F169" stroke-width="3"/></svg>FitLife</a><nav id="nav"></nav></header>
+<main id="app">جارٍ التحميل…</main><footer id="foot"></footer>
+<script src="supabase.js"></script><script src="config.js"></script>
+<script>
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let db,user,admin=false,S={founder:'',mission:''};
+let pending=0;const run=async q=>{pending++;let res;try{res=await q}finally{pending--}const{data,error}=res;if(error){alert('تعذّر تنفيذ الطلب: '+error.message);throw error}return data};
+const list=t=>run(db.from(t).select('*').order('id',{ascending:false}));
+const pages={
+async home(){app.innerHTML=`<section class="hero"><h1>صحتك عادة صغيرة كل يوم</h1><p>${esc(S.mission)}</p><p><b>Founded by ${esc(S.founder)}</b></p><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M0 35h110l15-25 20 45 15-20h140" fill="none" stroke="#C8F169" stroke-width="3"/></svg><a class="btn" href="#${user?'recipes':'login'}">${user?'تصفّح الوصفات':'أنشئ حسابك المجاني'}</a></section><p>كل المميزات مجانية للجميع: وصفات وتمارين وبرامج وتسجيل للوجبات والنشاط.</p>`},
+async recipes(){const r=await list('recipes'),f=user?(await run(db.from('favorites').select('recipe_id'))).map(x=>x.recipe_id):[];
+app.innerHTML=`<h2>الوصفات</h2><input id="q" placeholder="ابحث عن وصفة"><div id="l"></div>`;
+const draw=()=>{$('l').innerHTML=r.filter(x=>x.title.includes($('q').value)).map(x=>`<div class="item"><b>${esc(x.title)}</b> (${esc(x.calories??'—')} سعرة)\n${esc(x.body)}\n<button data-f="${x.id}">${f.includes(x.id)?'★ في المفضلة':'☆ أضف للمفضلة'}</button></div>`).join('')||'لا توجد وصفات مطابقة.'};
+draw();$('q').oninput=draw;$('l').onclick=async e=>{const id=+e.target.dataset.f;if(!id)return;if(!user)return location.hash='login';
+const i=f.indexOf(id);if(i<0){await run(db.from('favorites').insert({recipe_id:id}));f.push(id)}else{await run(db.from('favorites').delete().eq('recipe_id',id));f.splice(i,1)}draw()}},
+async posts(){app.innerHTML='<h2>المقالات</h2>'+((await list('posts')).map(x=>`<div class="item"><b>${esc(x.title)}</b>\n${esc(x.body)}</div>`).join('')||'لا توجد مقالات بعد.')},
+async bmi(){app.innerHTML='<h2>حاسبة مؤشر كتلة الجسم</h2><div class="item" role="note"><b>⚠️ للبالغين (18 سنة فأكثر) فقط.</b>\nلا تناسب الأطفال والمراهقين والحوامل، وقد لا تكون دقيقة للرياضيين ذوي الكتلة العضلية العالية.</div><input id="w" type="number" placeholder="الوزن بالكيلوغرام"><input id="h" type="number" placeholder="الطول بالسنتيمتر"><button id="go">احسب</button><p id="out"></p><small>المؤشر تقريبي ولا يغني عن استشارة مختص.</small>';
+$('go').onclick=()=>{const w=+$('w').value,h=+$('h').value,v=w/(h/100)**2;$('out').textContent=w>=30&&w<=300&&h>=100&&h<=250?'مؤشرك: '+v.toFixed(1):'أدخل وزنًا وطولًا صحيحين.'}},
+async about(){app.innerHTML=`<h1>من نحن</h1><p>${esc(S.mission)}</p><div class="item">المؤسس والمطور: <b>${esc(S.founder)}</b></div>`},
+async login(){app.innerHTML='<h2>الدخول أو إنشاء حساب</h2><input id="n" placeholder="الاسم (للحساب الجديد)"><input id="e" type="email" placeholder="البريد الإلكتروني"><input id="p" type="password" placeholder="كلمة المرور"><button id="in">دخول</button> <button id="up">إنشاء حساب</button>';
+const c=()=>({email:$('e').value,password:$('p').value});
+$('in').onclick=async()=>{await run(db.auth.signInWithPassword(c()));location.hash='recipes'};
+$('up').onclick=async()=>{const d=await run(db.auth.signUp({...c(),options:{data:{name:$('n').value},emailRedirectTo:location.origin+location.pathname}}));if(d.session)location.hash='recipes';else alert('افتح بريدك لتأكيد الحساب')}},
+async admin(){if(!admin){app.textContent='هذه الصفحة للمدير فقط.';return}
+const[u,r,p]=await Promise.all([run(db.from('profiles').select('*')),list('recipes'),list('posts')]);
+const block=(t,rows)=>`<h3>${t=='recipes'?'الوصفات':'المقالات'}</h3><form class="item" data-t="${t}"><input type="hidden" name="id"><input name="title" placeholder="العنوان" required><textarea name="body" placeholder="المحتوى" required></textarea>${t=='recipes'?'<input name="calories" type="number" placeholder="السعرات">':''}<button>حفظ</button></form>`+rows.map(x=>`<div class="item">${esc(x.title)} <button data-a="edit" data-t="${t}" data-id="${x.id}">تعديل</button> <button data-a="del" data-t="${t}" data-id="${x.id}">حذف</button></div>`).join('');
+app.innerHTML=`<h2>لوحة التحكم</h2><h3>الإعدادات</h3><form class="item" data-t="settings"><input name="founder" value="${esc(S.founder)}" required><textarea name="mission" required>${esc(S.mission)}</textarea><button>حفظ</button></form><h3>المستخدمون (${u.length})</h3>`+u.map(x=>`<div class="item">${esc(x.name)} ${esc(x.email)}\n${x.id==user.id?'(حسابك)':`<button data-a="block" data-id="${x.id}">${x.blocked?'إلغاء الحظر':'حظر'}</button> <button data-a="user" data-id="${x.id}">حذف الحساب</button>`}</div>`).join('')+block('recipes',r)+block('posts',p);
+app.querySelectorAll('form').forEach(f=>f.onsubmit=async e=>{e.preventDefault();const t=f.dataset.t,{id,...d}=Object.fromEntries(new FormData(f));if('calories'in d)d.calories=d.calories||null;
+if(t=='settings'){await run(db.from(t).update(d).eq('id',1));Object.assign(S,d)}else await run(id?db.from(t).update(d).eq('id',id):db.from(t).insert(d));render()});
+app.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const{a,t,id}=b.dataset;
+if(a=='edit'){const f=app.querySelector(`form[data-t="${t}"]`),x=(t=='recipes'?r:p).find(x=>x.id==id);for(const el of f.elements)if(el.name)el.value=x[el.name]??'';f.scrollIntoView();return}
+if(a=='block')await run(db.from('profiles').update({blocked:!u.find(x=>x.id==id).blocked}).eq('id',id));
+else{if(!confirm('تأكيد الحذف؟'))return;await run(a=='user'?db.rpc('delete_user',{uid:id}):db.from(t).delete().eq('id',id))}render()})}
+};
+async function render(){user=(await db.auth.getSession()).data.session?.user;admin=user?await run(db.rpc('is_admin')):false;
+S=await run(db.from('settings').select('*').eq('id',1).single());
+$('nav').innerHTML=`<a href="#recipes">الوصفات</a> <a href="#exercises">التمارين</a> ${user?'<a href="#me">صفحتي</a>':''} <a href="#posts">المقالات</a> <a href="#diet">نظامي</a> <a href="#calc">حاسبة الأكل</a> <a href="#bmi">BMI</a> <a href="#about">About Us</a> ${admin?'<a href="#admin">التحكم</a>':''} ${user?'<a href="#" id="out1">خروج</a>':'<a href="#login">دخول</a>'}`;
+if(user)$('out1').onclick=async e=>{e.preventDefault();await db.auth.signOut();location.hash='home';render()};
+$('foot').innerHTML=`<bdi dir="ltr">Created &amp; Founded by ${esc(S.founder)}</bdi><br><a href="#privacy">سياسة الخصوصية</a>`;
+await(pages[location.hash.slice(1)]||pages.home)()}
+if(window.supabase&&CFG.url.startsWith('http'))db=supabase.createClient(CFG.url,CFG.key);
+</script><script src="features.js"></script><script>
+if(db){let chain=Promise.resolve();const go=()=>chain=chain.then(render).catch(()=>{app.textContent='تعذّر التحميل. تأكد من الاتصال وأعد فتح الصفحة.'});onhashchange=go;go()}else app.textContent=!window.supabase?'تعذّر تحميل مكتبة الاتصال. تأكد من الإنترنت وأعد فتح الصفحة.':'أضف رابط Supabase ومفتاحه في ملف config.js (راجع README).';
+</script></body></html>
